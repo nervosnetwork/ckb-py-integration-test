@@ -46,9 +46,6 @@ jobs:
 
       - name: Prepare integration test dependencies
         run: |
-          # The v0.208.0-rc0 GitHub asset listed in download.py is no longer
-          # available. The v0.208 binary is supplied by binary_url below, so
-          # download only the versions required by the standard test suite.
           python - <<'PY'
           import download
           download.main()
