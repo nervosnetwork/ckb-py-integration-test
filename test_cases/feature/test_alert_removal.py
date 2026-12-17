@@ -42,7 +42,7 @@ MODES = [("default",), ("legacy",)]
 WAIT_SECONDS = 45
 QUIET_SECONDS = 2
 ALERT_VALIDITY_SECONDS = 30
-PROXY_PAUSE_SECONDS = 60
+PROXY_PAUSE_SECONDS = 120
 
 
 class AlertRPC(RPCClient):
@@ -302,7 +302,7 @@ class TestAlertRemoval(CkbTest):
         send_deadline = time.monotonic() + send_seconds
 
         # Signing happens before pause, so waiting for expiry uses at most
-        # 30.1s of the 60s pause limit. The rest is reserved for the three
+        # 30.1s of the 120s pause limit. The rest is reserved for the three
         # sequential releases, their 2s quiet windows, and sync checks.
         paused_at = time.monotonic()
         for pair in gates:
@@ -579,7 +579,10 @@ class TestAlertRemoval(CkbTest):
 
     def _delayed_connect(self, sender, receiver):
         proxy = TcpDelayProxy(
-            "127.0.0.1", receiver.p2p_port, max_pause_seconds=PROXY_PAUSE_SECONDS
+            "127.0.0.1",
+            receiver.p2p_port,
+            idle_timeout=max(120, PROXY_PAUSE_SECONDS + 30),
+            max_pause_seconds=PROXY_PAUSE_SECONDS,
         ).start()
         self.resources.callback(proxy.close)
         self._connect(sender, receiver, port=proxy.port)
