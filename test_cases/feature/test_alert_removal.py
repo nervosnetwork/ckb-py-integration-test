@@ -41,8 +41,8 @@ ALERT_ID = 110
 MODES = [("default",), ("legacy",)]
 WAIT_SECONDS = 45
 QUIET_SECONDS = 2
-ALERT_VALIDITY_SECONDS = 30
-PROXY_PAUSE_SECONDS = 120
+ALERT_VALIDITY_SECONDS = 12
+PROXY_PAUSE_SECONDS = 60
 
 
 class AlertRPC(RPCClient):
@@ -290,8 +290,10 @@ class TestAlertRemoval(CkbTest):
         self._assert_topology(topology)
         self._advance(senders[0], [old_receiver, target, *senders[1:]])
 
-        # The timestamp is signed and must never change afterwards. Allow
-        # the CLI's 15s signing timeout plus time for all sender RPCs/hooks.
+        # The timestamp is signed and must never change afterwards. Keep the
+        # validity window short enough that waiting for expiry leaves ample
+        # headroom inside the 60s tentacle-yamux keepalive / proxy pause window
+        # for the three sequential releases, quiet windows, and block syncs.
         expires = int(time.time() * 1000) + ALERT_VALIDITY_SECONDS * 1000
         alert = self._alert(notice_until=expires)
         send_seconds = (expires - int(time.time() * 1000)) / 1000 - 1
@@ -302,7 +304,7 @@ class TestAlertRemoval(CkbTest):
         send_deadline = time.monotonic() + send_seconds
 
         # Signing happens before pause, so waiting for expiry uses at most
-        # 30.1s of the 120s pause limit. The rest is reserved for the three
+        # ~12.1s of the 60s pause limit, reserving ~47s for the three
         # sequential releases, their 2s quiet windows, and sync checks.
         paused_at = time.monotonic()
         for pair in gates:
@@ -579,10 +581,7 @@ class TestAlertRemoval(CkbTest):
 
     def _delayed_connect(self, sender, receiver):
         proxy = TcpDelayProxy(
-            "127.0.0.1",
-            receiver.p2p_port,
-            idle_timeout=max(120, PROXY_PAUSE_SECONDS + 30),
-            max_pause_seconds=PROXY_PAUSE_SECONDS,
+            "127.0.0.1", receiver.p2p_port, max_pause_seconds=PROXY_PAUSE_SECONDS
         ).start()
         self.resources.callback(proxy.close)
         self._connect(sender, receiver, port=proxy.port)
