@@ -37,6 +37,8 @@ from test_cases.feature.tcp_delay import TcpDelayProxy
 
 
 ROOT = Path(get_project_root())
+SYNC_ID = 100
+RELAY_ID = 101
 ALERT_ID = 110
 MODES = [("default",), ("legacy",)]
 WAIT_SECONDS = 45
@@ -574,9 +576,11 @@ class TestAlertRemoval(CkbTest):
         dialer.client.add_node(
             receiver.get_peer_id(), f"/ip4/127.0.0.1/tcp/{port or receiver.p2p_port}"
         )
+        required = {SYNC_ID, RELAY_ID}
         self._wait(
-            lambda: self._peer(dialer, receiver) and self._peer(receiver, dialer),
-            "peer connection",
+            lambda: required.issubset(self._peer_protocols(dialer, receiver))
+            and required.issubset(self._peer_protocols(receiver, dialer)),
+            "peer Sync and Relay protocol negotiation",
         )
 
     def _delayed_connect(self, sender, receiver):
