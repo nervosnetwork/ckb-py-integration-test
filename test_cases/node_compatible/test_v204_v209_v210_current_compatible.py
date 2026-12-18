@@ -277,7 +277,7 @@ class TestV204V209V210CurrentCompatible(CkbTest):
         self.Miner.make_tip_height_number(current_src, target_height)
         src_tip = current_src.getClient().get_tip_header()["hash"]
 
-        self._connect_and_verify(current_src, v204_ibd)
+        self._connect_and_verify(v204_ibd, current_src)
         self._wait(
             lambda: v204_ibd.getClient().get_tip_header()["hash"] == src_tip
             and v204_ibd.getClient().get_blockchain_info()["is_initial_block_download"]
