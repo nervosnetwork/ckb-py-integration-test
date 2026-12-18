@@ -267,14 +267,14 @@ class TestV204V209V210CurrentCompatible(CkbTest):
         assert current_src.getClient().get_block_hash(
             "0x0"
         ) == v204_ibd.getClient().get_block_hash("0x0")
-        current_src.getClient().generate_block()
+        self.Miner.make_tip_height_number(current_src, 1)
         tx_from_current, _ = self._relay_and_commit_tx(
             current_src,
             current_src,
             [],
             self._genesis_account1_outpoint(current_src),
         )
-        self._mine_to_height(current_src, target_height)
+        self.Miner.make_tip_height_number(current_src, target_height)
         src_tip = current_src.getClient().get_tip_header()["hash"]
 
         self._connect_and_verify(current_src, v204_ibd)
@@ -295,14 +295,14 @@ class TestV204V209V210CurrentCompatible(CkbTest):
         assert v204_src.getClient().get_block_hash(
             "0x0"
         ) == current_ibd.getClient().get_block_hash("0x0")
-        v204_src.getClient().generate_block()
+        self.Miner.make_tip_height_number(v204_src, 1)
         tx_from_v204, _ = self._relay_and_commit_tx(
             v204_src,
             v204_src,
             [],
             self._genesis_account1_outpoint(v204_src),
         )
-        self._mine_to_height(v204_src, target_height)
+        self.Miner.make_tip_height_number(v204_src, target_height)
         v204_tip = v204_src.getClient().get_tip_header()["hash"]
 
         self._connect_and_verify(current_ibd, v204_src)
@@ -410,15 +410,6 @@ class TestV204V209V210CurrentCompatible(CkbTest):
                 outpoint = self._genesis_account1_outpoint(v204)
                 self._relay_and_commit_tx(v204, current, [], outpoint)
         self.did_pass = True
-
-    def _mine_to_height(self, node, target_height):
-        while node.getClient().get_tip_block_number() < target_height:
-            parent = node.getClient().get_tip_header()["hash"]
-            self._wait(
-                lambda: node.getClient().get_block_template()["parent_hash"] == parent,
-                f"block template catch-up on {node.version_key}",
-            )
-            node.getClient().generate_block()
 
     def _create_node(self, version_key, drop_protocols=()):
         idx = len(self.nodes)
