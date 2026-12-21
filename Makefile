@@ -68,7 +68,8 @@ test:
 test-ckb-cli-api:
 	python3 -m pytest -vv \
 		suites/ckb_cli/tests/test_api_server_transfer.py \
-		suites/ckb_cli/tests/test_wallet_transfer.py
+		suites/ckb_cli/tests/test_wallet_transfer.py \
+		suites/ckb_cli/tests/test_rpc_primitive_formatting.py
 
 develop_test:
 	@failed_cases=; \

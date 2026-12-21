@@ -1,0 +1,1 @@
+- model: gpt-6.1-sol | cases: CLI-RPC-689 | feedback: 你覆盖了什么测试场景 新增用例请遵循/Users/sunchengzhu/project/ai-test-agent的规则 不然我都不知道你测了什么
