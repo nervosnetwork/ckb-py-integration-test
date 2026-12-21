@@ -90,3 +90,7 @@ clean:
 
 docs:
 	python -m pytest --docs=docs/soft.md --doc-type=md test_cases/soft_fork
+
+.PHONY: test-ckb-cli-auth
+test-ckb-cli-auth:
+	python3 -m pytest -vv suites/ckb_cli_auth/tests/test_api_server_auth.py
