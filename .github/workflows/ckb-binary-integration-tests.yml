@@ -44,26 +44,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Prepare integration test dependencies
+      - name: Download CKB test dependencies
         run: |
-          # The v0.208.0-rc0 GitHub asset listed in download.py is no longer
-          # available. The v0.208 binary is supplied by binary_url below, so
-          # download only the versions required by the standard test suite.
-          python - <<'PY'
-          import download
-
-          download.versions = [
-              "0.200.0",
-              "0.201.0",
-              "0.202.0",
-              "0.203.0",
-              "0.204.0",
-              "0.205.0",
-              "0.206.0",
-              "0.207.0",
-          ]
-          download.main()
-          PY
+          python -m download
           python -m download_ckb_light_client
           bash prepare.sh
 
