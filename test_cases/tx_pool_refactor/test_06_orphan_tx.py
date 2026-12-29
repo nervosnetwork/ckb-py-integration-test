@@ -38,6 +38,29 @@ class TestOrphanTx(CkbTest):
         cls.node2.clean()
         pass
 
+    def _ensure_clean_pools(self):
+        # clear_tx_pool only clears tx_pool.pool_map, not verify_queue.orphans.
+        # Restart any node that still holds leftover orphans so later cases
+        # start from an empty orphan pool.
+        self.node1.getClient().clear_tx_pool()
+        self.node2.getClient().clear_tx_pool()
+        restarted = False
+        for node in (self.node1, self.node2):
+            if node.getClient().tx_pool_info()["orphan"] != "0x0":
+                node.stop()
+                node.start()
+                restarted = True
+        if restarted:
+            self.node1.connected(self.node2)
+            height = self.node1.getClient().get_tip_block_number()
+            self.Node.wait_node_height(self.node2, height, 1000)
+            self.node1.getClient().clear_tx_pool()
+            self.node2.getClient().clear_tx_pool()
+        for node in (self.node1, self.node2):
+            pool = node.getClient().tx_pool_info()
+            assert pool["pending"] == "0x0"
+            assert pool["orphan"] == "0x0"
+
     def setup_method(self, method):
         for i in range(10):
             self.Miner.miner_with_version(self.node1, "0x0")
@@ -45,14 +68,7 @@ class TestOrphanTx(CkbTest):
         assert node1_pool["pending"] == "0x0"
         height = self.node1.getClient().get_tip_block_number()
         self.Node.wait_node_height(self.node2, height, 1000)
-        # Previous cases share these nodes; clear leftover pool state so orphan
-        # assertions in later cases verify this case's transactions only.
-        self.node1.getClient().clear_tx_pool()
-        self.node2.getClient().clear_tx_pool()
-        for node in (self.node1, self.node2):
-            pool = node.getClient().tx_pool_info()
-            assert pool["pending"] == "0x0"
-            assert pool["orphan"] == "0x0"
+        self._ensure_clean_pools()
 
     def test_orphan_transactions_return_to_pending_pool(self):
         """
@@ -235,18 +251,15 @@ class TestOrphanTx(CkbTest):
         node2_pool = self.node2.getClient().tx_pool_info()
         assert node2_pool["orphan"] == "0x0"
 
-        # 7. link node1 ,in order to not affect other case
-        self.node2.connected(self.node1)
+        # 7. Commit node1's pending transactions before reconnecting node2 so
+        # relay does not race with block sync and leave stale orphans on node2.
         for i in range(10):
             self.Miner.miner_with_version(self.node1, "0x0")
+        assert self.node1.getClient().tx_pool_info()["pending"] == "0x0"
+        self.node2.connected(self.node1)
         height = self.node1.getClient().get_tip_block_number()
         self.Node.wait_node_height(self.node2, height, 1000)
-        self.node1.getClient().clear_tx_pool()
-        self.node2.getClient().clear_tx_pool()
-        for node in (self.node1, self.node2):
-            pool = node.getClient().tx_pool_info()
-            assert pool["pending"] == "0x0"
-            assert pool["orphan"] == "0x0"
+        self._ensure_clean_pools()
 
     def test_clean_orphan_tx_timeout_gt_2min(self):
         """
