@@ -1,4 +1,5 @@
 import os
+import re
 
 from framework.basic import CkbTest
 from framework.util import run_command
@@ -64,15 +65,13 @@ class TestV209ReleaseSmoke(CkbTest):
         target.rmLockFile()
         return target
 
-    def test_packaged_binary_reports_v210_release_version(self):
-        """
-        Check that download/current points at the v0.210.0 packaged binary.
-        """
+    def test_packaged_binary_reports_v211_release_version(self):
+        """Accept the 0.211.0 release and its numbered release candidates."""
         version = run_command(
             "cd {} && ./ckb --version".format(self.source_node.ckb_dir)
         )
 
-        assert version.startswith("ckb 0.210.0 ")
+        assert re.match(r"ckb 0\.211\.0(?:-rc[0-9]+)?(?:\s|$)", version), version
         self.did_pass = True
 
     def test_release_package_init_and_export_genesis_smoke(self):
